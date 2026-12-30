@@ -64,13 +64,14 @@ One picture of 1280 x 720 with grass and its ground on hills, without your model
 | | `near` 10: 124,000 blades, 289,000 triangles | `near` 6: 62,000 blades | `near` 6, `amount` 0.5: 31,000 blades |
 |---|---:|---:|---:|
 | Mac mini, Apple M1 | 7 ms | 4.6 ms | 4 ms |
-| Windows PC, Intel HD 630 (built into a processor of 2017) | 19 ms | 12 ms | 12 ms |
+| Windows PC, Intel HD 630 (built into a processor of 2017) | 14 ms | 10 ms | 7.7 ms |
 | iPhone 13 | 11.3 ms | 6.3 ms | 5.4 ms |
 | Pixel 9 | 12.7 ms | 6.3 ms | 4.6 ms |
 
-`grass_update` with one `grass_walk` takes 0.3 ms on the Mac mini and on both phones, and 2 ms on the Windows PC.
+`grass_update` with one `grass_walk` takes 0.3 ms on the Mac mini and on both phones, and 0.5 ms on the Windows PC.
 
 - The phones drew 1280 x 720 too, for one short test. Their own screens have more pixels, and a phone that gets warm is slower. Start with `near` 5 and `amount` 0.5, and look.
+- Speed in a browser was not measured: the browser tests drew in software. Without a graphics card a browser is far too slow for this.
 - Games compiled with YYC were not measured. They run GML faster.
 
 ## Results of the tests
