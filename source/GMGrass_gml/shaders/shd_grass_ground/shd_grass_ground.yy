@@ -1,0 +1,9 @@
+{
+  "$GMShader":"",
+  "%Name":"shd_grass_ground",
+  "name":"shd_grass_ground",
+  "parent":{"name":"GMGrass","path":"folders/GMGrass.yy",},
+  "resourceType":"GMShader",
+  "resourceVersion":"2.0",
+  "type":1,
+}

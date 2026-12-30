@@ -1,0 +1,11 @@
+Other people's work in this repository.
+
+Nothing of it is in the scripts and shaders of GMGrass that you copy into your game (GMGrass and
+GMGrass_draw, and the shaders shd_grass...): your game needs only the line of the LICENSE file.
+
+Only the demo uses:
+
+1. Noto Sans, https://github.com/notofonts/latin-greek-cyrillic
+   Copyright 2022 The Noto Project Authors. SIL Open Font License, Version 1.1: tools/assets/OFL.txt
+   The demo's texts are drawn with it (font fnt_demo, tools/assets/notosans-regular.ttf).
+

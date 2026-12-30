@@ -1,0 +1,10 @@
+{
+  "$GMScript":"v1",
+  "%Name":"GMGrass_draw",
+  "isCompatibility":false,
+  "isDnD":false,
+  "name":"GMGrass_draw",
+  "parent":{"name":"GMGrass","path":"folders/GMGrass.yy",},
+  "resourceType":"GMScript",
+  "resourceVersion":"2.0",
+}

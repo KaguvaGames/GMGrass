@@ -1,0 +1,9 @@
+{
+  "$GMShader":"",
+  "%Name":"shd_grass_depth",
+  "name":"shd_grass_depth",
+  "parent":{"name":"GMGrass","path":"folders/GMGrass.yy",},
+  "resourceType":"GMShader",
+  "resourceVersion":"2.0",
+  "type":1,
+}
