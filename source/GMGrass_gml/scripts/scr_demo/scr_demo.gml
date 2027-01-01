@@ -5,7 +5,11 @@
 function demo_pages() {
     return [
         { name: "fox", title: "The fox", make: function() { return new PageFox(); } },
-        { name: "field", title: "A large field: wind, amount, seasons", make: function() { return new PageField(); } },
+        { name: "ufo", title: "A saucer draws in the corn", make: function() { return new PageUfo(); } },
+        { name: "mill", title: "Ripe corn in the wind", make: function() { return new PageMill(); } },
+        { name: "fireflies", title: "Fireflies at night", make: function() { return new PageFireflies(); } },
+        { name: "sheep", title: "A hungry flock", make: function() { return new PageSheep(); } },
+        { name: "field", title: "The seasons, the wind, and how many blades", make: function() { return new PageField(); } },
         { name: "touch", title: "Things that roll through it", make: function() { return new PageTouch(); } },
         { name: "mow", title: "Cut it, and it grows back", make: function() { return new PageMow(); } },
         { name: "maps", title: "Density and colours from pictures", make: function() { return new PageMaps(); } }
@@ -31,6 +35,11 @@ function DemoSky() constructor {
     clouds = 0.5;
     dark = 0;
     flash = 0;
+    stars = 0;
+    moon = 0;                   // 1: the sun is a moon
+    season = [0.8, 0.4, 0.1, 0];    // a colour for leaves and hills, and how much of it
+    bare = 0;                   // how many leaves are gone
+    snow = 0;
     time = 0;
     vertex_format_begin();
     vertex_format_add_position_3d();
@@ -59,6 +68,7 @@ function DemoSky() constructor {
         shader_set_uniform_f(shader_get_uniform(s, "u_horizon"), horizon[0], horizon[1], horizon[2]);
         shader_set_uniform_f(shader_get_uniform(s, "u_zenith"), zenith[0], zenith[1], zenith[2]);
         shader_set_uniform_f(shader_get_uniform(s, "u_sky"), time, clouds, dark, flash);
+        shader_set_uniform_f(shader_get_uniform(s, "u_night"), stars, moon);
         vertex_submit(dome, pr_trianglelist, -1);
         shader_reset();
         matrix_set(matrix_world, matrix_build_identity());
@@ -72,7 +82,7 @@ function DemoSky() constructor {
 
 /// Draws a scene into a picture with the sun's shadows, then onto the screen with glow and rays.
 function DemoFrame() constructor {
-    view = -1; glow = [-1, -1]; shadow = -1; light = matrix_build_identity(); size = 34; rays = 0.8;
+    view = -1; glow = [-1, -1]; shadow = -1; light = matrix_build_identity(); size = 34; rays = 0.8; glow_from = 0.80; glow_power = 0.5;
     sx = 0; sy = 0; seen = 0;
     static canvas = function(s, w, h) {
         if (surface_exists(s) && (surface_get_width(s) != w || surface_get_height(s) != h)) surface_free(s);
@@ -107,7 +117,7 @@ function DemoFrame() constructor {
         static at = undefined;
         if (is_undefined(at)) {
             at = {};
-            var names = ["u_eye", "u_sun", "u_sun_colour", "u_horizon", "u_zenith", "u_haze", "u_shade", "u_vMove", "u_vLight"];
+            var names = ["u_eye", "u_sun", "u_sun_colour", "u_horizon", "u_zenith", "u_haze", "u_shade", "u_vMove", "u_vLight", "u_season", "u_weather"];
             for (var i = 0; i < array_length(names); i++) at[$ names[i]] = shader_get_uniform(shd_demo_model, names[i]);
         }
         var s = sky.sun, k = 1 / sqrt(s[0] * s[0] + s[1] * s[1] + s[2] * s[2]);
@@ -121,6 +131,8 @@ function DemoFrame() constructor {
         shader_set_uniform_f(at.u_shade, surface_exists(shadow) ? 1 : 0, 1 / 2048, up(), 0);
         shader_set_uniform_f(at.u_vMove, time, field.wind, bend, layer);
         shader_set_uniform_matrix_array(at.u_vLight, light);
+        shader_set_uniform_f_array(at.u_season, sky.season);
+        shader_set_uniform_f(at.u_weather, sky.bare, sky.snow);
         if (surface_exists(shadow)) texture_set_stage(shader_get_sampler_index(shd_demo_model, "u_shadow_map"), surface_get_texture(shadow));
         gpu_set_cullmode(cull_noculling);
         gpu_set_blendenable(false);
@@ -150,7 +162,7 @@ function DemoFrame() constructor {
         for (i = 0; i < 2; i++) {
             surface_set_target(glow[i]);
             shader_set(shd_demo_glow);
-            shader_set_uniform_f(shader_get_uniform(shd_demo_glow, "u_way"), i == 0 ? 5.2 / w : 0, i == 0 ? 0 : 5.2 / h, i == 0 ? 0.80 : 0);
+            shader_set_uniform_f(shader_get_uniform(shd_demo_glow, "u_way"), i == 0 ? 5.2 / w : 0, i == 0 ? 0 : 5.2 / h, i == 0 ? glow_from : 0);
             draw_surface_stretched(i == 0 ? view : glow[0], 0, 0, w div 4, h div 4);
             shader_reset();
             surface_reset_target();
@@ -159,7 +171,7 @@ function DemoFrame() constructor {
         S = shd_demo_post;
         shader_set(S);
         texture_set_stage(shader_get_sampler_index(S, "u_glow"), surface_get_texture(glow[1]));
-        shader_set_uniform_f(shader_get_uniform(S, "u_ray"), sx, sy, seen > 0.05 ? min(1, seen * 2) * rays : 0, 0.5);
+        shader_set_uniform_f(shader_get_uniform(S, "u_ray"), sx, sy, seen > 0.05 ? min(1, seen * 2) * rays : 0, glow_power);
         shader_set_uniform_f(shader_get_uniform(S, "u_grade"), 1.06, 1.10, 0.62, 0);
         draw_surface_stretched(view, 0, 0, DEMO_W, DEMO_H);
         shader_reset();

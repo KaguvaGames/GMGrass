@@ -80,11 +80,11 @@ function DemoDice(_seed) constructor {
     static roll = function(low = 0, high = 1) { seed = (seed * 16807) mod 2147483647; return low + (high - low) * seed / 2147483647; };
 }
 
-function demo_ball(b, x, y, z, r, rz, colour, kind = 0, rough = 0, sides = 8) {
+function demo_ball(b, x, y, z, r, rz, colour, kind = 0, rough = 0, sides = 8, number = 0) {
     demo_patch(b, sides, max(4, sides div 2), method({ x: x, y: y, z: z, r: r, rz: rz, rough: rough }, function(u, v) {
         var a = u * 360, e = v * 180 - 90, c = dcos(e), k = 1 + (demo_noise(x * 3 + dcos(a) * c * 2 + 90, y * 3 + dsin(a) * c * 2 + dsin(e) * 2 + 90) - 0.5) * rough;
         return [x + dcos(a) * c * r * k, y + dsin(a) * c * r * k, z + dsin(e) * rz * k];
-    }), colour, kind);
+    }), colour, kind, number);
 }
 
 /// Runs build(buffer) and returns the finished buffer.
@@ -189,7 +189,7 @@ function DemoFox() constructor {
         var hop = max(0, dsin(a - 40)) * 0.11 * k;
         tilt = dsin(a + 100) * 6 * k;
         var g = demo_ground(x + dcos(turn) * 0.5, y - dsin(turn) * 0.5) - demo_ground(x - dcos(turn) * 0.5, y + dsin(turn) * 0.5);
-        base = matrix_multiply(matrix_multiply(matrix_build(0, 0, 0, lean, 0, 0, 1, 1, 1), matrix_build(0, 0, 0.56 + hop - 0.05 * k, 0, -(tilt + darctan(g)), 0, 1, 1, 1)), matrix_build(x, y, z, 0, 0, -turn, size, size, size));
+        base = matrix_multiply(matrix_multiply(matrix_build(0, 0, 0, lean, 0, 0, 1, 1, 1), matrix_build(0, 0, 0.56 + hop - 0.05 * k, 0, darctan(g) - tilt, 0, 1, 1, 1)), matrix_build(x, y, z, 0, 0, turn, size, size, size));
     };
     static limb = function(part_, m) { matrix_set(matrix_world, matrix_multiply(m, base)); vertex_submit(part_, pr_trianglelist, -1); };
     static joint = function(px, py, pz, pitch) { return matrix_build(px, py, pz + bend * px * px, 0, pitch, 0, 1, 1, 1); };
@@ -241,7 +241,7 @@ function DemoFox() constructor {
 }
 
 /// A broad tree: a trunk, branches, and thousands of leaves whose light is that of the whole crown.
-function demo_tree(b, x, y, z, tall, seed, green, leaves = 2600) {
+function demo_tree(b, x, y, z, tall, seed, green, leaves = 2600, fine = 1, twigs = 0) {
     var D = new DemoDice(seed), i, j, a, r, puffs = [], px, py, pz, c, k, n, e, tx, ty, tz, ux, uy, uz, l, s;
     demo_pole(b, x, y, z - 0.4, x + D.roll(-0.3, 0.3), y, z + tall * 0.42, tall * 0.055, tall * 0.036, #5c4430, 7, 0, 10);
     for (i = 0; i < 11; i++) {
@@ -249,6 +249,16 @@ function demo_tree(b, x, y, z, tall, seed, green, leaves = 2600) {
         px = x + dcos(a) * r; py = y + dsin(a) * r; pz = z + tall * (i > 8 ? D.roll(0.78, 0.86) : D.roll(0.50, 0.76));
         array_push(puffs, [px, py, pz, tall * D.roll(0.15, 0.23)]);
         demo_pole(b, x, y, z + tall * 0.36, px, py, pz, tall * 0.022, tall * 0.008, #5c4430, 7, 0, 6);
+    }
+    // twigs, seen when the leaves are gone
+    for (i = 0; i < 11 * twigs; i++) {
+        c = puffs[i mod 11]; a = D.roll(0, 360); e = D.roll(-15, 85); r = c[3] * D.roll(0.8, 1.15);
+        // from somewhere along the branch
+        k = D.roll(0.45, 1);
+        px = lerp(x, c[0], k); py = lerp(y, c[1], k); pz = lerp(z + tall * 0.36, c[2], k);
+        tx = c[0] + dcos(a) * dcos(e) * r * 0.55; ty = c[1] + dsin(a) * dcos(e) * r * 0.55; tz = c[2] + dsin(e) * r * 0.5;
+        demo_pole(b, px, py, pz, tx, ty, tz, tall * 0.0060, tall * 0.0036, #5c4430, 7, 0, 5);
+        for (j = -1; j <= 1; j++) { a += j * 24 + D.roll(-8, 8); k = e + D.roll(-10, 30); demo_pole(b, tx, ty, tz, tx + dcos(a) * dcos(k) * r * 0.5, ty + dsin(a) * dcos(k) * r * 0.5, tz + dsin(k) * r * 0.45, tall * 0.0036, tall * 0.0010, #5c4430, 7, 0, 4); }
     }
     static q = [0, 1, 2, 2, 1, 3];
     for (i = 0; i < leaves; i++) {
@@ -259,7 +269,7 @@ function demo_tree(b, x, y, z, tall, seed, green, leaves = 2600) {
         tx = px - x; ty = py - y; tz = pz - z - tall * 0.5;
         l = sqrt(tx * tx + ty * ty + tz * tz);
         tx = tx / l * 0.6 + dcos(a) * dcos(e) * 0.7; ty = ty / l * 0.6 + dsin(a) * dcos(e) * 0.7; tz = tz / l * 0.6 + dsin(e) * 0.7;
-        s = tall * D.roll(0.016, 0.030);
+        s = tall * D.roll(0.016, 0.030) * fine;
         a = D.roll(0, 360); e = D.roll(-50, 50);
         ux = dcos(a) * dcos(e) * s; uy = dsin(a) * dcos(e) * s; uz = dsin(e) * s;
         var wx = -dsin(a) * s * 0.7, wy = dcos(a) * s * 0.7, wz = D.roll(-0.6, 0.6) * s;

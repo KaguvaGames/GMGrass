@@ -4,6 +4,8 @@ function PageFox() : DemoPage() constructor {
     film_seconds = 27;
     shot_frames = 200;
     film = global.demo.film != "" || global.demo.testing;
+    take = global.demo.film != "" ? global.demo.take : "";     // "near": the camera stays with the fox
+    if (take != "") film_seconds = 10;
     t = 0;
     sky = new DemoSky();
     sky.sun = [0.86, 0.46, 0.17];
@@ -18,6 +20,7 @@ function PageFox() : DemoPage() constructor {
         flower_patches = 0.5; flower_size = 0.042;
     }
     sky.to_grass(field);
+    if (film) field.build_each_draw = 4000;
     field.sun_colour = [2.0, 1.22, 0.58];
     frame = new DemoFrame();
     fox = new DemoFox();
@@ -79,7 +82,7 @@ function PageFox() : DemoPage() constructor {
         }
         // the camera
         if (film) {
-            var k = smooth(10.5, 17.5, t), side, r, h;
+            var k = take == "near" ? 0 : smooth(10.5, 17.5, t), side, r, h;
             side = fox.turn + lerp(lerp(38, -30, smooth(1, 5, t)), -150, smooth(5, 9.5, t));
             fox_way = is_undefined(goal) ? side : goal + angle_difference(side, goal) * (1 - exp(-dt * 2.4));
             goal = fox_way;
@@ -113,7 +116,7 @@ function PageFox() : DemoPage() constructor {
         for (i = 0; i < array_length(birds); i++) {
             b = birds[i];
             if (b[7] > 0) continue;
-            m = matrix_build(b[0], b[1], b[2], 0, -min(35, b[5] * 9), -b[3], 1.5, 1.5, 1.5);
+            m = matrix_build(b[0], b[1], b[2], 0, min(35, b[5] * 9), b[3], 1.5, 1.5, 1.5);
             f = dsin(b[6] * 360) * 58 + 8;
             matrix_set(matrix_world, m);
             vertex_submit(bird[0], pr_trianglelist, -1);

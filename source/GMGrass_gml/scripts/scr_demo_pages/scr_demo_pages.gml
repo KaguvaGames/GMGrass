@@ -75,22 +75,99 @@ function PageMeadow() : DemoPage() constructor {
     static clean = function() { vertex_delete_buffer(hills); frame.clean(); sky.clean(); grass_destroy(field); };
 }
 
-/// The field itself: how strong the wind is, how many blades, from spring to autumn.
-function PageField() : PageMeadow() constructor {
-    field = grass_create({ ground: demo_ground, density: demo_meadow, near: 11, reach: 430 });
-    sky.to_grass(field);
-    field.sun_colour = [2.3, 2.0, 1.5];
+/// The field itself: how strong the wind is, how many blades, and the year from spring to winter.
+function PageField() : PageScene() constructor {
+    film_seconds = 12;
+    shot_frames = 300;
+    sky.sun = [0.35, 0.72, 0.46];
+    sky.zenith = [0.18, 0.42, 0.80];
+    frame.rays = 0.35; frame.size = 64;
+    field = grass_create({ ground: demo_ground, density: demo_meadow, near: 15, reach: 430 });
+    field.blade_width = 0.019; field.flower_size = 0.060; field.flower_patches = 0.35;
+    field.flower_colours = [ #ffffff, #ffd020, #e860b0 ];
+    if (film) field.build_each_draw = 4000;
+    tree = demo_model(function(b) { demo_tree(b, 0, 0, demo_ground(0, 0), 12, 31, #4c8424, 13000, 0.74, 16); });
+    // what falls: leaves, and snow
+    leaf = demo_model(function(b) { demo_patch(b, 7, 1, function(u, v) { return [dcos(u * 360) * v * 0.13, dsin(u * 360) * v * 0.085, 0.02 * sqr(dcos(u * 360)) * v]; }, #e06814, 0); });
+    flake = demo_model(function(b) { demo_ball(b, 0, 0, 0, 0.028, 0.028, c_white, 3, 0, 6, 1.1); });
+    falling = [];
+    dice = new DemoDice(12);
+    repeat (420) array_push(falling, [dice.roll(-15, 15), dice.roll(-15, 15), dice.roll(0, 11), dice.roll(0.7, 1.4), dice.roll(0, 360), dice.roll()]);
     trees = demo_model(demo_trees);
-    field.flowers = 3;
-    field.blade_height = 0.65;
-    cam = new DemoOrbit(0, 0, 1.2, 250, 9, 13);
-    demo_slider(40, 600, 260, "Wind", 0, 2, 0.6, method(self, function(v) { field.wind = v; }));
-    demo_slider(340, 600, 260, "How many blades", 0.05, 1, 1, method(self, function(v) { field.amount = v; }));
-    demo_slider(640, 600, 260, "From spring to autumn", 0, 1, 0.3, method(self, function(v) { field.dry = v * 1.1; field.flowers = 3.5 * (1 - v); }));
-    demo_slider(940, 600, 260, "Height", 0.15, 1.6, 0.65, method(self, function(v) { field.blade_height = v; field.flower_height = v * 1.15; }));
-    static things = function() { vertex_submit(trees, pr_trianglelist, -1); };
-    static step = function(dt) { t += dt; cam.step(dt); grass_update(field, dt); };
-    static clean = function() { vertex_delete_buffer(trees); vertex_delete_buffer(hills); frame.clean(); sky.clean(); grass_destroy(field); };
+    year = 0; height = 1;
+    make_motes(1400);
+    target = [0, 0, 3.6]; distance = 17; orbit = 250; high = 6; wind_wanted = 0.7;
+    if (!film) {
+        demo_slider(40, 620, 260, "Wind", 0, 2, 0.7, method(self, function(v) { wind_wanted = v; }));
+        demo_slider(340, 620, 260, "How many blades", 0.05, 1, 1, method(self, function(v) { field.amount = v; }));
+        demo_slider(640, 620, 260, "From spring to winter", 0, 3, 0, method(self, function(v) { year = v; }));
+        demo_slider(940, 620, 260, "Height", 0.2, 2, 1, method(self, function(v) { height = v; }));
+    }
+    /// 0 spring, 1 summer, 2 autumn, 3 winter: every part of the look goes from one to the next
+    static of_year = function(list) {
+        var i = min(2, floor(year)), f = demo_smooth(0, 1, year - i), a = list[i], b = list[i + 1], k, r;
+        if (!is_array(a)) return lerp(a, b, f);
+        r = [];
+        for (k = 0; k < array_length(a); k++) r[k] = lerp(a[k], b[k], f);
+        return r;
+    };
+    static paint_of_year = function(list) { var i = min(2, floor(year)); return merge_colour(list[i], list[i + 1], demo_smooth(0, 1, year - i)); };
+    static step = function(dt) {
+        t += dt;
+        sky.time += dt * 2;
+        grass_update(field, dt);
+        if (film) year = clamp((t - 0.8) / 3.1, 0, 3);
+        var s = of_year([1, 1, 1, 0]), n;
+        sky.sun_colour = of_year([[1.30, 1.20, 1.0], [1.38, 1.18, 0.86], [1.42, 0.98, 0.58], [0.78, 0.80, 0.88]]);
+        sky.horizon = of_year([[0.74, 0.88, 0.96], [0.78, 0.86, 0.90], [0.94, 0.78, 0.60], [0.58, 0.67, 0.80]]);
+        sky.zenith = of_year([[0.18, 0.46, 0.84], [0.14, 0.40, 0.82], [0.28, 0.38, 0.64], [0.28, 0.40, 0.60]]);
+        sky.clouds = of_year([0.46, 0.40, 0.56, 0.74]);
+        sky.season = of_year([[1.15, 0.36, 0.66, 0.92], [0.35, 0.60, 0.16, 0.0], [1.0, 0.40, 0.06, 0.95], [0.75, 0.42, 0.20, 0.9]]);
+        sky.bare = of_year([0.0, 0, 0.10, 1.05]);
+        sky.snow = of_year([0, 0, 0, 1]);
+        sky.to_grass(field);
+        field.sun_colour = of_year([[2.2, 2.05, 1.6], [2.3, 2.0, 1.4], [2.3, 1.65, 1.0], [1.15, 1.18, 1.3]]);
+        field.wind = wind_wanted * of_year([0.9, 0.8, 1.7, 0.6]);
+        field.blade_height = height * of_year([0.46, 0.78, 0.70, 0.30]);
+        field.flower_height = height * of_year([0.60, 0.88, 0.5, 0.18]);
+        field.flowers = of_year([9, 4, 0.0, 0]);
+        field.dry = of_year([0.0, 0.32, 1.1, 0.0]);
+        field.colour_tip = paint_of_year([ #8ccc3c, #84b038, #c0a040, #e8f0fc ]);
+        field.colour_root = paint_of_year([ #1c4818, #20441a, #443414, #90a4c0 ]);
+        field.colour_dry = paint_of_year([ #b8c060, #d0b858, #d89838, #e8ecf8 ]);
+        field.colour_soil = paint_of_year([ #6a5438, #6a5438, #74502c, #e4ecf8 ]);
+        // petals, leaves and snow in the air
+        mote_colour = of_year([[1.3, 0.85, 1.05, 0.5], [1.1, 1.0, 0.6, 0.15], [1.5, 0.7, 0.15, 0.9], [0.9, 0.95, 1.05, 1.1]]);
+        mote_drift = [-0.9, 0.35, of_year([-0.25, 0.02, -0.5, -1.1])];
+        shade_at = [0, 0, demo_ground(0, 0)];
+        if (film) {
+            n = 262 - t * 9;
+            eye = [dcos(n) * (17 - t * 0.35), -dsin(n) * (17 - t * 0.35), 0];
+            eye[2] = demo_ground(eye[0], eye[1]) + 1.25 + t * 0.06;
+            at = [0, 0, 4.3]; fov = 52;
+        }
+        else look_around(dt);
+    };
+    static solids = function(pass) { 
+        vertex_submit(tree, pr_trianglelist, -1);
+        vertex_submit(trees, pr_trianglelist, -1);
+        if (pass != "" || year < 1.4) return;
+        var i, p, z, autumn = clamp((year - 1.4) * 3, 0, 1) * clamp((2.9 - year) * 2.5, 0, 1), winter = clamp((year - 2.3) * 1.6, 0, 1), s;
+        for (i = 0; i < 420; i++) {
+            p = falling[i];
+            s = i < 130;
+            if (p[5] > (s ? autumn : winter)) continue;
+            z = 11 - (11 - p[2] + t * p[3] * (s ? 1.5 : 1.9)) mod 11;
+            matrix_set(matrix_world, matrix_build(p[0] * (s ? 0.55 : 1) + dsin(t * 90 + p[4]) * 0.6 + (11 - z) * 0.25, p[1] * (s ? 0.55 : 1) + dcos(t * 70 + p[4]) * 0.5, demo_ground(p[0], p[1]) + z, s ? t * 200 * p[3] + p[4] : 0, s ? t * 150 + p[4] : 0, p[4], 1, 1, 1));
+            vertex_submit(s ? leaf : flake, pr_trianglelist, -1);
+        }
+        matrix_set(matrix_world, matrix_build_identity());
+    };
+    static gui = function() {
+        var s = grass_statistics(field);
+        demo_text(24, 692, string(s.blades) + " blades, " + string(s.flowers) + " flowers, " + string(s.triangles) + " triangles", 16, #f0f4e0);
+    };
+    static clean = function() { vertex_delete_buffer(tree); vertex_delete_buffer(trees); vertex_delete_buffer(leaf); vertex_delete_buffer(flake); clean_scene(); };
 }
 
 /// Balls: grass_walk for each of them.
@@ -98,8 +175,8 @@ function PageTouch() : PageMeadow() constructor {
     field = grass_create({ ground: demo_ground, near: 13 });
     sky.to_grass(field);
     field.sun_colour = [2.3, 2.0, 1.5];
-    field.blade_height = 0.75; field.recover_seconds = 12; field.flowers = 2; field.flower_height = 0.85;
-    cam = new DemoOrbit(0, 0, 0.6, 215, 24, 15);
+    field.blade_height = 0.75; field.recover_seconds = 12; field.flowers = 6; field.flower_height = 0.85; field.flower_size = 0.056; field.flower_patches = 0.3; field.dry = 0.12;
+    cam = new DemoOrbit(0, 0, 0.6, 70, 13, 12);
     ball = demo_model(function(b) { demo_patch(b, 24, 16, function(u, v) { var a = u * 360, e = v * 180 - 90; return [dcos(a) * dcos(e), dsin(a) * dcos(e), dsin(e)]; }, function(u, v) { return floor(u * 6) mod 2 == 0 ? #e84830 : #f8f0e0; }); });
     balls = [];
     for (var i = 0; i < 5; i++) array_push(balls, { x: dcos(i * 72) * 5, y: dsin(i * 72) * 5, z: 0, vx: dcos(i * 72 + 110) * 5, vy: dsin(i * 72 + 110) * 5, r: 0.45 + i * 0.13, m: matrix_build_identity() });
@@ -133,7 +210,7 @@ function PageTouch() : PageMeadow() constructor {
             // it rolls around the axis across its way
             k = s * dt / b.r * 180 / pi;
             d = point_direction(0, 0, b.vx, b.vy);
-            b.m = matrix_multiply(matrix_multiply(matrix_multiply(b.m, matrix_build(0, 0, 0, 0, 0, d, 1, 1, 1)), matrix_build(0, 0, 0, 0, k, 0, 1, 1, 1)), matrix_build(0, 0, 0, 0, 0, -d, 1, 1, 1));
+            b.m = matrix_multiply(matrix_multiply(matrix_multiply(b.m, matrix_build(0, 0, 0, 0, 0, -d, 1, 1, 1)), matrix_build(0, 0, 0, 0, -k, 0, 1, 1, 1)), matrix_build(0, 0, 0, 0, 0, d, 1, 1, 1));
             grass_walk(field, b.x, b.y, b.z, b.r * 1.15, 0.9);
         }
     };
@@ -162,7 +239,7 @@ function PageMow() : PageMeadow() constructor {
     demo_button(1040, 660, 220, "Let all grow back", method(self, function() { grass_clear_marks(field); bag = 0; }));
     static things = function() {
         var g = darctan(demo_ground(mx + dcos(turn) * 0.5, my - dsin(turn) * 0.5) - demo_ground(mx - dcos(turn) * 0.5, my + dsin(turn) * 0.5));
-        matrix_set(matrix_world, matrix_build(mx, my, demo_ground(mx, my), 0, -g, -turn, 1, 1, 1));
+        matrix_set(matrix_world, matrix_build(mx, my, demo_ground(mx, my), 0, g, turn, 1, 1, 1));
         vertex_submit(mower, pr_trianglelist, -1);
         matrix_set(matrix_world, matrix_build_identity());
     };

@@ -1,4 +1,4 @@
-// The demo's models. Kinds: 0 painted, 1 fur, 3 gives light, 4 far hills, 5 leaves, 7 bark and stone.
+// The demo's models. Kinds: 0 painted, 1 fur, 3 gives light, 4 far hills, 5 leaves, 7 bark and stone, 9 metal (number 1: dark glass).
 precision highp float;
 varying vec3 v_world;
 varying vec3 v_normal;
@@ -14,6 +14,8 @@ uniform vec3 u_horizon;
 uniform vec3 u_zenith;
 uniform vec4 u_haze;        // the air's haze, which layer of fur
 uniform vec4 u_shade;       // is there a shadow picture, one texel, which way up it is
+uniform vec4 u_season;      // a colour for leaves and hills, and how much of it
+uniform vec2 u_weather;     // leaves that are gone, snow
 uniform sampler2D u_shadow_map;
 
 float dice(vec2 p)
@@ -42,6 +44,7 @@ void main()
     vec3 look = to / away;
     float kind = floor(v_kind.x + 0.5);
     vec3 paint = v_colour.rgb;
+    if ((kind == 0.0 || kind == 7.0 || kind == 9.0) && dot(n, look) > 0.0) n = -n;
     float shine = 0.10;
     float thin = 0.0;
     float lit = 1.0;
@@ -77,6 +80,8 @@ void main()
     if (kind == 5.0)
     {
         if (dot(v_leaf, v_leaf) > 1.0) discard;
+        if (dice(floor(v_colour.rg * 255.0 + 0.5)) < u_weather.x) discard;
+        paint = mix(paint, u_season.rgb * (0.25 + 1.5 * dot(paint, vec3(0.3, 0.6, 0.1))) * (0.75 + 0.5 * dice(floor(v_colour.gb * 255.0 + 0.5))), u_season.a);
         if (dot(n, look) > 0.0) n = mix(n, -n, 0.35);
         thin = 0.8;
         lit = mix(lit, 1.0, 0.25);
@@ -87,7 +92,9 @@ void main()
     {
         float grain = soft(v_world.xy * 0.02) * 0.6 + soft(v_world.xy * 0.09) * 0.4;
         paint *= 0.70 + 0.55 * grain;
+        paint = mix(paint, u_season.rgb * (0.4 + 0.5 * grain), u_season.a * 0.6);
     }
+    if (kind != 3.0) paint = mix(paint, vec3(0.86, 0.91, 1.0), u_weather.y * smoothstep(0.15, 0.7, n.z));
     float sun = max(dot(n, u_sun), 0.0);
     float behind = pow(max(dot(look, u_sun), 0.0), 2.0) * thin;
     vec3 around = mix(u_horizon * 0.65, u_zenith, n.z * 0.5 + 0.5) * (0.60 + 0.20 * n.z);
@@ -99,6 +106,15 @@ void main()
     if (kind == 1.0) colour += (paint * 0.6 + 0.10) * u_sun_colour * rim * lit * (0.15 + 1.5 * max(dot(look, u_sun), 0.0));
     vec3 h = normalize(u_sun - look);
     colour += u_sun_colour * pow(max(dot(n, h), 0.0), 40.0) * shine * lit;
+    if (kind == 9.0)
+    {
+        vec3 back = reflect(look, n);
+        vec3 seen = mix(u_horizon, u_zenith, clamp(back.z * 1.6, 0.0, 1.0));
+        seen = mix(seen, u_horizon * 0.25, smoothstep(0.05, -0.25, back.z));
+        float edge = pow(1.0 - abs(dot(n, look)), 3.0);
+        colour = mix(colour * 0.55 + paint * seen * 0.9, seen, v_kind.y > 0.5 ? 0.25 + 0.6 * edge : 0.12 + 0.4 * edge);
+        colour += u_sun_colour * pow(max(dot(back, u_sun), 0.0), 60.0) * lit;
+    }
     if (kind == 3.0) colour = v_colour.rgb * v_kind.y;
     float fade = 1.0 - exp(-away * u_haze.x);
     float s2 = max(dot(look, u_sun), 0.0);

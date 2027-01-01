@@ -4,7 +4,7 @@ Fields of grass and flowers for 3D games in GameMaker, as far as the camera sees
 
 ![A fox runs through a meadow at sunset](docs/pictures/fox.jpg)
 
-[The film](docs/fox.mp4) (25 seconds): a fox runs through the grass, and leaves a path. All of it is drawn by GameMaker; the fox, the trees and the birds are made in GML.
+[The film](docs/fox.mp4) (20 seconds): a fox runs through the grass at sunset and leaves a path, then walks among fireflies at night. All of it is drawn by GameMaker; the fox, the trees and the birds are made in GML.
 
 - **No end:** 64 million blades within reach in the demo's field. Only what the camera sees is made and drawn.
 - **No jumps:** near blades are full, far ones fewer and wider, and those that go shrink away.
@@ -71,7 +71,7 @@ One picture of 1280 x 720 with grass and its ground on hills, without your model
 `grass_update` with one `grass_walk` takes 0.3 ms on the Mac mini and on both phones, and 0.5 ms on the Windows PC.
 
 - The phones drew 1280 x 720 too, for one short test. Their own screens have more pixels, and a phone that gets warm is slower. Start with `near` 5 and `amount` 0.5, and look.
-- Speed in a browser was not measured: the browser tests drew in software. Without a graphics card a browser is far too slow for this.
+- In a browser (Edge on a laptop with an Intel Iris Xe that was busy with other work, so only roughly): about 50 ms with `near` 10, 15 ms with `near` 6, 10 ms with `amount` 0.5 too. GML is much slower there, and most of the demo's large pages ran at 4 to 20 pictures a second: use a smaller `near` in browsers. Without a graphics card a browser is far too slow for this.
 - Games compiled with YYC were not measured. They run GML faster.
 
 ## Results of the tests
@@ -81,9 +81,9 @@ The demo tests itself: wrong input, paths and cuts at the right places and for t
 | Where | Result |
 |---|---|
 | Windows PC, Intel HD 630 | 256 of 256 checks pass |
-| macOS, Mac mini M1 | 256 of 256 checks pass |
-| Linux, Ubuntu 24.04 in a virtual machine | 256 of 256 checks pass |
-| HTML5, Microsoft Edge without a graphics card (drawn in software) | 256 of 256 checks pass |
+| macOS, Mac mini M1 | 260 of 260 checks pass |
+| Linux, Ubuntu 24.04 in a virtual machine | 260 of 260 checks pass |
+| HTML5, Microsoft Edge on a laptop, Intel Iris Xe | 260 of 260 checks pass |
 | Android 15 emulator, arm64 | 256 of 256 checks pass |
 | iOS simulator | 256 of 256 checks pass. The simulator leaves out one triangle of the ground at the edge of the picture, no other platform does; the check allows it there |
 | Pixel 9, a real phone | 256 of 256 checks pass |

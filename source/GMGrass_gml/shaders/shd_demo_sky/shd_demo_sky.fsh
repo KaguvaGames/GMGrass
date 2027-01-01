@@ -6,6 +6,7 @@ uniform vec3 u_sun_colour;
 uniform vec3 u_horizon;
 uniform vec3 u_zenith;
 uniform vec4 u_sky;     // time, how much cloud, how dark, lightning
+uniform vec2 u_night;   // stars, and whether the sun is a moon
 
 float dice(vec2 p)
 {
@@ -41,6 +42,21 @@ void main()
     c += u_sun_colour * (pow(s, 6.0) * 0.10 + pow(s, 60.0) * 0.22);
     // the sun itself, behind the clouds
     float disc = smoothstep(0.99955, 0.99985, s) * 3.0 + pow(s, 900.0) * 0.8;
+    if (u_night.y > 0.5)
+    {
+        float round_ = smoothstep(0.99925, 0.99940, s);
+        vec3 side = normalize(cross(u_sun, vec3(0.0, 0.0, 1.0)));
+        vec2 face = vec2(dot(d, side), dot(d, cross(side, u_sun))) * 60.0;
+        disc = round_ * (1.9 - 1.1 * smoothstep(0.35, 0.75, soft(face * 1.3 + 4.0) * 0.65 + soft(face * 3.1) * 0.35)) + pow(s, 260.0) * 0.35;
+    }
+    // stars: one in some cells of a net over the sky
+    vec3 a = abs(d);
+    vec2 net = (a.z > 0.55 ? d.xy / a.z : (a.x > a.y ? d.yz / a.x + 5.0 : d.xz / a.y + 11.0)) * 95.0;
+    vec2 cell = floor(net);
+    float luck = dice(cell + 0.5);
+    vec2 off = fract(net) - 0.5 - (vec2(dice(cell + 17.3), dice(cell + 41.9)) - 0.5) * 0.7;
+    float star = step(0.86, luck) * smoothstep(0.13, 0.0, length(off)) * (0.35 + 0.65 * fract(luck * 91.0)) * (0.75 + 0.25 * sin(u_sky.x * 5.0 + luck * 900.0));
+    c += vec3(0.85, 0.92, 1.0) * star * u_night.x * smoothstep(0.02, 0.25, up);
     vec2 p = d.xy / (up + 0.10) * 1.1 + u_sky.x * vec2(0.012, 0.005);
     p += (vec2(soft(p * 0.9 + 7.0), soft(p * 0.9 + 31.0)) - 0.5) * 1.1;
     float n = cloud(p);
